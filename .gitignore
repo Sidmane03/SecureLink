@@ -11,6 +11,10 @@ lerna-debug.log*
 node_modules
 
 # Build outputs
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
 dist
 dist-ssr
 
@@ -20,7 +24,8 @@ PROJECT.md
 ROADMAP.md
 .codex/
 # Environment files
-.env
+.env*
+!.env.example
 *.local
 
 # Editor directories and files
