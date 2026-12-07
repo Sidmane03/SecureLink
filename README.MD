@@ -15,9 +15,15 @@ SecureLink is a local URL shortener for the HTTPS homepages of `example.com`, `e
    | `APP_BASE_URL` | `http://127.0.0.1:3000`, or the loopback origin and port used to start the app. |
    | `CLIENT_ID_HMAC_SECRET` | Reserved for a later phase. To prepare it locally, generate a fresh value with `node -p "require('node:crypto').randomBytes(32).toString('hex')"`. |
 
-4. Run `npm run dev` and open `http://127.0.0.1:3000`. Submit `https://example.com/`, copy the resulting link, and open it locally.
+4. Run `npm run dev` and open `http://127.0.0.1:3000`. Submit `example.com` or `https://example.com/`, copy the resulting link, and open it locally.
 
 Keep `.env.local` private. The Upstash integration suite creates and cleans up isolated test keys. Run it only with a dedicated development or test database. [Upstash App Router setup](https://upstash.com/docs/redis/quickstarts/nextjs-app-router)
+
+## Vercel setup
+
+Set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` in the project's environment settings for the deployment. The app also accepts `KV_REST_API_URL` and `KV_REST_API_TOKEN` when both `UPSTASH_REDIS_REST_*` variables are unset. Use a write-capable token from the same database as the REST URL.
+
+Set `APP_BASE_URL` to the public HTTPS origin if you want to specify the domain used in generated short links. Otherwise the app uses Vercel's production domain or the current preview deployment URL. Enable Vercel's system environment variables for this fallback. Redeploy after changing environment settings.
 
 ## Verification commands
 

@@ -30,6 +30,7 @@ async function storageCall<T>(operation: () => Promise<T>): Promise<T> {
   try {
     return await operation();
   } catch {
+    console.error("SecureLink: the Redis REST request failed.");
     throw unavailable();
   }
 }

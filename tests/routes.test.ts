@@ -43,6 +43,7 @@ beforeEach(() => {
   vi.stubEnv("APP_BASE_URL", origin);
   vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://redis.example.com");
   vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "test-token");
+  vi.stubEnv("VERCEL_ENV", undefined);
 });
 
 afterEach(() => {
@@ -52,7 +53,7 @@ afterEach(() => {
 
 it("creates a link using atomic SET NX with expiry and redirects only to the stored destination", async () => {
   const { mock } = mockRedis();
-  const created = await POST(createRequest());
+  const created = await POST(createRequest('{"url":"example.com"}'));
   expect(created.status).toBe(201);
   expect(created.headers.get("cache-control")).toBe("no-store");
   const result = await created.json();
@@ -70,6 +71,28 @@ it("creates a link using atomic SET NX with expiry and redirects only to the sto
   expect(response.headers.get("location")).toBe(destination);
   const accounting = JSON.parse(String(mock.mock.calls[2][1].body));
   expect(accounting.slice(2)).toEqual([2, `sl:v1:link:${result.code}`, `sl:v1:clicks:${result.code}`, command[2]]);
+});
+
+it.each([
+  ["production", "https://securelink.example.com"],
+  ["preview", "https://securelink-preview.example.com"],
+])("uses the Vercel %s origin and the Redis integration variables", async (environment, expectedOrigin) => {
+  vi.stubEnv("APP_BASE_URL", undefined);
+  vi.stubEnv("VERCEL_ENV", environment);
+  vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "securelink.example.com");
+  vi.stubEnv("VERCEL_URL", "securelink-preview.example.com");
+  vi.stubEnv("UPSTASH_REDIS_REST_URL", undefined);
+  vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", undefined);
+  vi.stubEnv("KV_REST_API_URL", "https://integration-redis.example.com");
+  vi.stubEnv("KV_REST_API_TOKEN", "integration-token");
+  const { mock } = mockRedis();
+
+  const created = await POST(createRequest());
+  expect(created.status).toBe(201);
+  const result = await created.json();
+  expect(result.shortUrl).toBe(`${expectedOrigin}/r/${result.code}`);
+  expect(mock.mock.calls[0][0]).toBe("https://integration-redis.example.com");
+  expect(new Headers(mock.mock.calls[0][1].headers).get("authorization")).toBe("Bearer integration-token");
 });
 
 it("does not increment redirect accounting for HEAD or identifiable prefetches", async () => {
