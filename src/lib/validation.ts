@@ -78,9 +78,9 @@ export async function readDestination(request: Request) {
     throw invalidBody();
   }
 
-  const destination = validateDestination(data.url);
+  const destination = validateDestination(data.url) ?? validateDestination(`https://${data.url}`);
   if (!destination) {
-    throw new RequestError(400, "DESTINATION_REJECTED", "Use the HTTPS homepage of example.com, example.org, or example.net.");
+    throw new RequestError(400, "DESTINATION_REJECTED", "Enter example.com, example.org, or example.net. You can include https://.");
   }
   return destination;
 }

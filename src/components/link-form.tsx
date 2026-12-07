@@ -9,11 +9,15 @@ function readResult(data: unknown): ShortLink | null {
     !("shortUrl" in data) || typeof data.shortUrl !== "string" ||
     !("expiresAt" in data) || typeof data.expiresAt !== "string" ||
     !Number.isFinite(Date.parse(data.expiresAt))) return null;
-  const url = URL.parse(data.shortUrl);
-  return url && ["https:", "http:"].includes(url.protocol) ? {
-    shortUrl: url.href,
-    expiresAt: data.expiresAt,
-  } : null;
+  try {
+    const url = new URL(data.shortUrl);
+    return ["https:", "http:"].includes(url.protocol) ? {
+      shortUrl: url.href,
+      expiresAt: data.expiresAt,
+    } : null;
+  } catch {
+    return null;
+  }
 }
 
 function readError(data: unknown) {
@@ -43,7 +47,7 @@ export function LinkForm() {
       const response = await fetch("/api/links", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url }),
+        body: JSON.stringify({ url: url.trim() }),
       });
       const data: unknown = await response.json();
       const link = response.status === 201 ? readResult(data) : null;
@@ -74,17 +78,20 @@ export function LinkForm() {
         <label htmlFor="destination" className="font-semibold">Destination URL</label>
         <input
           id="destination"
-          type="url"
+          type="text"
+          inputMode="url"
+          autoCapitalize="none"
+          spellCheck={false}
           required
           maxLength={2048}
           value={url}
           onChange={(event) => setUrl(event.target.value)}
-          placeholder="https://example.com/"
+          placeholder="example.com"
           aria-describedby="destination-help"
           className="mt-2 w-full rounded-lg border border-slate-400 px-3 py-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
         />
         <p id="destination-help" className="mt-2 text-sm leading-relaxed text-slate-700">
-          Use the HTTPS homepage of example.com, example.org, or example.net.
+          Enter example.com, example.org, or example.net. You can include https://.
         </p>
         <button type="submit" disabled={pending} className="mt-5 rounded-lg bg-blue-700 px-4 py-2.5 font-semibold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-60">
           {pending ? "Creating…" : "Create short link"}
